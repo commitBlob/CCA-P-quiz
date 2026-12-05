@@ -2,7 +2,7 @@
 // Exposes globalThis.Analytics. Events always land in window.dataLayer;
 // gtag.js only loads when GA_ID is real and the page is not served locally.
 (function () {
-  const GA_ID = 'G-XXXXXXXXXX'; // TODO: replace with your GA4 Measurement ID
+  const GA_ID = 'G-D1R3EFS40K'; // GA4 Measurement ID
   const CONSENT_KEY = 'ccap_analytics_consent'; // 'granted' | 'denied'
   const TIMER_KEY = 'ccap_quiz_timer';          // {elapsed, since} active ms
 

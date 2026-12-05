@@ -31,12 +31,9 @@ jobs:
           node scripts/build-questions.mjs
           git diff --exit-code questions.js
 
-  deploy:
+  build:
     if: github.event_name != 'pull_request'
     needs: test
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -48,5 +45,15 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: ./site
+
+  # Kept separate from build so "re-run failed jobs" reuses the single artifact
+  # instead of uploading a second `github-pages` one (deploy-pages rejects 2).
+  deploy:
+    needs: build
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
       - id: deployment
         uses: actions/deploy-pages@v4

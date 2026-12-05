@@ -17,7 +17,8 @@
 |---|---|---|
 | **Quiz** | Ordered list of Questions drawn from the Bank for one attempt. Default 60. | test, exam, run |
 | **Mode** | **Immediate Feedback** (reveal after each Submit) or **Review at End** (reveal after Submit All). | type |
-| **Selection** | Letters currently ticked on a Question. | choice, response |
+| **Selection** | Letters currently ticked on a Question. Never larger than the Correct Set size. | choice, response |
+| **Incomplete Selection** | Non-empty Selection on a Multiple-answer Question with fewer letters than the Correct Set. Cannot be submitted in Immediate Feedback. | partial answer |
 | **Answer** | Selection that has been locked (Immediate) or submitted (Review). | guess |
 | **Select-N Cue** | Badge + counter showing how many Options a Multiple-answer Question needs. | hint |
 | **Load More** | Append one unused Question to the running Quiz. | add question |

@@ -5,8 +5,9 @@
 - Multi-answer scoring all-or-nothing; results also show partial detail (picks right/wrong), score unaffected → exam fidelity, user-confirmed (see ADR-0001)
 - Source JSON stays canonical; build script normalises + validates → generates `questions.js` (see ADR-0002)
 - Pure logic in `quiz-core.js`, UI in `index.html`, tests via `node --test`, no deps, no bundler (see ADR-0003)
-- Single-answer = radio, multiple = checkbox; "SELECT N" badge from answer-set size; live "k/N selected" counter; no hard cap on picks; counter turns yellow when k ≠ N
-- Immediate mode: Submit enabled when ≥1 option picked; answer locks on submit
+- Single-answer = radio, multiple = checkbox; "SELECT N" badge from answer-set size; live "k/N selected" counter; picks capped at N (extra pick ignored + notice); counter turns yellow when k ≠ N (see ADR-0005)
+- Immediate mode: Submit clickable when ≥1 option picked; on a multi-answer question with k < N it is refused with a "select more" notice; otherwise answer locks on submit (see ADR-0005)
+- Review at End: incomplete multi-answer Selections are not blocked (open question: does the exam block them?)
 - Options: 4 or 5 supported; letters derived from index
 - Explanations: per-option map when source is `A: … B: …`; prose block when source is `Correct: X. …`. Immediate mode shows whole explanation after submit
 - Storage key `ccap_quiz_state` (separate from Foundations `ccaf_quiz_state`), state carries `version: 1`; mismatched version discards save
@@ -26,3 +27,5 @@
 - ADR-0001 all-or-nothing multi-answer scoring
 - ADR-0002 normalised generated question data
 - ADR-0003 testable core module, no build step
+- ADR-0004 GA4 with consent mode
+- ADR-0005 exact selection size for multi-answer questions

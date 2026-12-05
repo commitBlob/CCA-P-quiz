@@ -36,15 +36,22 @@
     let next;
     if (question.correct.length === 1) next = [letter];
     else if (current.includes(letter)) next = current.filter(l => l !== letter);
+    else if (current.length >= question.correct.length) return s;
     else next = [...current, letter].sort();
     const answers = { ...s.answers };
     if (next.length) answers[id] = next; else delete answers[id];
     return { ...s, answers };
   }
 
-  function submit(s) {
+  function isIncomplete(question, selection) {
+    return question.correct.length > 1 && selection.length > 0 && selection.length < question.correct.length;
+  }
+
+  function submit(s, bank) {
     const id = currentId(s);
-    if (s.mode !== 'immediate' || s.locked[id] || !(s.answers[id] || []).length) return s;
+    const selection = s.answers[id] || [];
+    if (s.mode !== 'immediate' || s.locked[id] || !selection.length) return s;
+    if (isIncomplete(byId(bank, id), selection)) return s;
     return { ...s, locked: { ...s.locked, [id]: true } };
   }
 
@@ -103,6 +110,7 @@
       isMultiple: question.correct.length > 1,
       needed: question.correct.length,
       chosen: selection.length,
+      incomplete: isIncomplete(question, selection),
       isLast: s.currentIndex === s.questionIds.length - 1,
       canSubmit: immediate && !locked && selection.length > 0,
       canNext: !immediate || locked,

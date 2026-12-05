@@ -323,8 +323,9 @@ const store = {
 let session = null;
 let selectedMode = 'immediate';
 let lastScreenKey = null;
+let notice = '';
 
-function setSession(s) { session = s; store.save(s); render(); }
+function setSession(s) { notice = ''; session = s; store.save(s); render(); }
 
 // --- Helpers ---
 function escHtml(str) {
@@ -466,6 +467,7 @@ function renderQuestion() {
           <p class="question-text">${escHtml(q.question)}</p>
           <div class="options" role="${v.isMultiple ? 'group' : 'radiogroup'}" aria-label="Options">${options}</div>
           ${feedback}
+          ${notice ? `<div class="prose" role="alert"><span class="tag">// notice</span>${escHtml(notice)}</div>` : ''}
           <div class="row">
             ${btn('← Prev', 'prev', 'secondary', { disabled: v.index === 0 })}
             ${immediate ? btn('Submit', 'submit', 'primary', { disabled: !v.canSubmit }) : ''}
@@ -591,7 +593,15 @@ const actions = {
   },
   resume() { session = store.load(); track('quiz_resume', { ...progress(session), screen: session.screen }); render(); },
   new() { const saved = store.load(); if (saved) trackAbandon(saved, 'new'); store.clear(); session = null; render(); },
-  submit() { setSession(QC.submit(session)); },
+  submit() {
+    const v = QC.view(session, QUESTIONS);
+    if (v.incomplete) {
+      notice = `Select ${v.needed - v.chosen} more option${v.needed - v.chosen === 1 ? '' : 's'}. This question needs ${v.needed} answers.`;
+      render();
+      return;
+    }
+    setSession(QC.submit(session, QUESTIONS));
+  },
   next() { setSession(QC.next(session)); },
   prev() { setSession(QC.prev(session)); },
   go(el) { setSession(QC.go(session, Number(el.dataset.index))); },
@@ -622,7 +632,14 @@ document.addEventListener('keydown', e => {
   if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('li[data-action]')) { e.preventDefault(); e.target.click(); }
 });
 document.addEventListener('change', e => {
-  if (e.target.matches('input[data-letter]')) setSession(QC.select(session, QUESTIONS, e.target.dataset.letter));
+  if (!e.target.matches('input[data-letter]')) return;
+  const before = QC.view(session, QUESTIONS);
+  const next = QC.select(session, QUESTIONS, e.target.dataset.letter);
+  const after = QC.view(next, QUESTIONS);
+  if (before.isMultiple && e.target.checked && after.chosen === before.chosen) {
+    notice = `Maximum ${before.needed} options. Deselect one to change your pick.`;
+    render();
+  } else setSession(next);
 });
 
 // --- Boot ---

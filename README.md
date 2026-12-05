@@ -9,7 +9,7 @@ Clone the repo and open `index.html`. Fonts (Orbitron, JetBrains Mono, Inter) lo
 ## Features
 
 - 60 random questions per quiz from a bank of 442 (350 single-answer, 92 multiple-answer)
-- **Multiple-answer questions**: checkboxes, a `SELECT N` badge and live `SELECTED k/N` counter
+- **Multiple-answer questions**: checkboxes, a `SELECT N` badge and live `SELECTED k/N` counter. You cannot pick more than N, and in Immediate Feedback you cannot submit with fewer than N (a notice tells you to select more)
 - **All-or-nothing scoring**: a multiple-answer question scores only when the selection equals the correct set. Results show hits / wrong / missed as feedback
 - **Immediate Feedback** mode: lock each answer, see correct set and explanation (per-option notes where the source provides them)
 - **Review at End** mode: answer everything, review the summary, submit

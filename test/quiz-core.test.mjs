@@ -89,7 +89,7 @@ test('answeredCount ignores empty Selections', () => {
 test('Immediate: submit locks Answer; later select is ignored', () => {
   let s = QC.createSession({ bank, mode: 'immediate', size: 3, rng: seq() });
   s = QC.select(s, bank, 'A');
-  s = QC.submit(s);
+  s = QC.submit(s, bank);
   assert.equal(QC.view(s, bank).locked, true);
   s = QC.select(s, bank, 'B');
   assert.deepEqual(QC.view(s, bank).selection, ['A']);
@@ -99,13 +99,36 @@ test('Immediate: cannot submit empty Selection; cannot advance until locked', ()
   let s = QC.createSession({ bank, mode: 'immediate', size: 3, rng: seq() });
   assert.equal(QC.view(s, bank).canSubmit, false);
   assert.equal(QC.view(s, bank).canNext, false);
-  assert.equal(QC.submit(s).currentIndex, 0);
-  assert.equal(QC.submit(s).locked[s.questionIds[0]], undefined);
+  assert.equal(QC.submit(s, bank).currentIndex, 0);
+  assert.equal(QC.submit(s, bank).locked[s.questionIds[0]], undefined);
   s = QC.select(s, bank, 'A');
   assert.equal(QC.view(s, bank).canSubmit, true);
-  s = QC.submit(s);
+  s = QC.submit(s, bank);
   assert.equal(QC.view(s, bank).canNext, true);
   assert.equal(QC.view(s, bank).canSubmit, false);
+});
+
+test('Immediate: Multi-answer Question with fewer picks than needed cannot lock', () => {
+  const multiBank = [mk(1, ['A', 'C'])];
+  let s = QC.createSession({ bank: multiBank, mode: 'immediate', size: 1, rng: seq() });
+  s = QC.select(s, multiBank, 'A');
+  assert.equal(QC.view(s, multiBank).incomplete, true);
+  assert.equal(QC.submit(s, multiBank).locked[1], undefined);
+  s = QC.select(s, multiBank, 'C');
+  assert.equal(QC.view(s, multiBank).incomplete, false);
+  assert.equal(QC.submit(s, multiBank).locked[1], true);
+});
+
+test('Multi-answer Question caps Selection at the number needed', () => {
+  const multiBank = [mk(1, ['A', 'C'])];
+  let s = QC.createSession({ bank: multiBank, mode: 'later', size: 1, rng: seq() });
+  s = QC.select(s, multiBank, 'A');
+  s = QC.select(s, multiBank, 'B');
+  s = QC.select(s, multiBank, 'C');
+  assert.deepEqual(QC.view(s, multiBank).selection, ['A', 'B']);
+  s = QC.select(s, multiBank, 'A');
+  s = QC.select(s, multiBank, 'C');
+  assert.deepEqual(QC.view(s, multiBank).selection, ['B', 'C']);
 });
 
 test('Review at End: never locks, can always advance, no submit', () => {
@@ -117,7 +140,7 @@ test('Review at End: never locks, can always advance, no submit', () => {
 
 test('Immediate: running Score counts only locked Answers', () => {
   let s = QC.createSession({ bank, mode: 'immediate', size: 3, rng: seq() });
-  s = QC.select(s, bank, 'A'); s = QC.submit(s);
+  s = QC.select(s, bank, 'A'); s = QC.submit(s, bank);
   assert.deepEqual(QC.view(s, bank).runningScore, { correct: 1, locked: 1 });
 });
 

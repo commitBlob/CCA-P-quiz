@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CCA Professional // Practice Quiz</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=JetBrains+Mono:wght@400;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="analytics.js"></script>
+<script src="questions.js"></script>
+<script src="quiz-core.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0a0a12;
+    --panel: #12122b;
+    --panel-2: #1a1a40;
+    --line: #2e2e66;
+    --text: #e6e9ff;
+    --text-dim: #a4a9d6;
+    --cyan: #00f0ff;
+    --magenta: #ff2a6d;
+    --purple: #7b2fff;
+    --purple-hi: #b79cff;
+    --yellow: #f9f002;
+    --c: 12px;
+    --ci: calc(var(--c) - 0.59px);
+    --display: 'Orbitron', 'Share Tech Mono', 'Segoe UI', sans-serif;
+    --mono: 'JetBrains Mono', 'SF Mono', Menlo, Consolas, monospace;
+    --body: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  }
+
+  html { background: var(--bg); }
+  body {
+    font-family: var(--body);
+    color: var(--text);
+    min-height: 100vh;
+    padding-top: 56px;
+    background:
+      linear-gradient(rgba(0,240,255,.035) 1px, transparent 1px) 0 0 / 40px 40px,
+      linear-gradient(90deg, rgba(0,240,255,.035) 1px, transparent 1px) 0 0 / 40px 40px,
+      radial-gradient(ellipse at 50% -10%, #1a1040 0%, var(--bg) 60%);
+    background-attachment: fixed;
+  }
+
+  /* Scanlines + grain */
+  body::before, body::after { content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 9998; }
+  body::before { background: repeating-linear-gradient(0deg, rgba(0,0,0,.16) 0 1px, transparent 1px 3px); }
+  body::after {
+    opacity: .07; mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  }
+
+  /* Chamfered 1px outline primitive: .cut sets edge + fill */
+  .cut {
+    --edge: var(--line); --fill: var(--panel);
+    position: relative; isolation: isolate; background: var(--edge);
+    clip-path: polygon(var(--c) 0, 100% 0, 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, 0 100%, 0 var(--c));
+  }
+  .cut::before {
+    content: ""; position: absolute; inset: 1px; z-index: -1; background: var(--fill);
+    clip-path: polygon(var(--ci) 0, 100% 0, 100% calc(100% - var(--ci)), calc(100% - var(--ci)) 100%, 0 100%, 0 var(--ci));
+  }
+  .glow { display: block; filter: drop-shadow(0 0 0 transparent); transition: filter .15s; }
+  .glow.inline { display: inline-block; }
+  .glow.static { filter: drop-shadow(0 0 6px rgba(123,47,255,.28)); }
+
+  /* Disclaimer */
+  #disclaimer {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100; min-height: 40px;
+    background: #1c1a02; border-bottom: 1px solid var(--yellow);
+    padding: 8px 16px; display: flex; align-items: center; gap: 12px;
+    font: 12px/1.4 var(--mono); color: var(--yellow);
+  }
+  #disclaimer.hidden { display: none; }
+  #disclaimer p { flex: 1; }
+  #disclaimer button {
+    background: none; border: 1px solid var(--yellow); color: var(--yellow);
+    padding: 3px 10px; cursor: pointer; font: 600 11px var(--mono); text-transform: uppercase;
+  }
+  body:has(#disclaimer.hidden) { padding-top: 0; }
+
+  /* Analytics consent */
+  #consent {
+    position: fixed; bottom: 0; left: 0; right: 0; z-index: 100;
+    background: var(--panel); border-top: 1px solid var(--cyan);
+    padding: 12px 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px;
+    font: 12px/1.5 var(--mono); color: var(--text-dim);
+  }
+  #consent.hidden { display: none; }
+  #consent p { flex: 1 1 320px; }
+  #consent button {
+    background: none; border: 1px solid var(--cyan); color: var(--cyan);
+    padding: 6px 14px; cursor: pointer; font: 600 11px var(--mono); text-transform: uppercase;
+  }
+  #consent button:focus-visible, .consent-link:focus-visible { outline: 2px solid var(--yellow); outline-offset: 3px; }
+  body.has-consent #app { padding-bottom: 140px; }
+  .site-foot { text-align: center; padding: 0 16px 24px; }
+  .consent-link { background: none; border: none; cursor: pointer; font: 11px var(--mono); color: var(--text-dim); text-decoration: underline; text-transform: uppercase; letter-spacing: .06em; }
+
+  /* Layout */
+  #app { max-width: 1040px; margin: 0 auto; padding: 24px 16px 64px; }
+  #app.screen-enter > * { animation: glitch-in .28s steps(7, end) both; }
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr) 232px; gap: 16px; align-items: start; }
+  @media (max-width: 860px) { .layout { grid-template-columns: 1fr; } }
+
+  h1, h2, h3, .display { font-family: var(--display); letter-spacing: .06em; text-transform: uppercase; }
+  h1 { font-size: clamp(26px, 5vw, 40px); font-weight: 900; color: var(--cyan); text-shadow: 0 0 10px rgba(0,240,255,.6); margin-bottom: 6px; }
+  h2 { font-size: 18px; font-weight: 700; color: var(--cyan); text-shadow: 0 0 8px rgba(0,240,255,.45); margin-bottom: 14px; }
+  h3 { font-size: 14px; font-weight: 700; margin-bottom: 6px; }
+  .mono { font-family: var(--mono); }
+  .dim { color: var(--text-dim); }
+  .tag { font: 600 11px var(--mono); text-transform: uppercase; letter-spacing: .08em; }
+
+  .panel-in { padding: 20px; }
+  .panel-in.tight { padding: 8px 16px; }
+  .mb { margin-bottom: 16px; }
+
+  /* Glitch heading */
+  .glitch { position: relative; display: inline-block; }
+  .glitch::before, .glitch::after {
+    content: attr(data-text); position: absolute; left: 0; top: 0; width: 100%; opacity: 0; pointer-events: none;
+  }
+  .glitch::before { color: var(--magenta); text-shadow: none; }
+  .glitch::after { color: var(--purple-hi); text-shadow: none; }
+  .glitch:hover::before { opacity: .85; animation: glitch-a .35s steps(2, end) 1; }
+  .glitch:hover::after { opacity: .85; animation: glitch-b .35s steps(2, end) 1; }
+  .flicker { animation: flicker 6s linear infinite; }
+  .cursor::after { content: "_"; animation: blink 1s steps(1) infinite; color: var(--cyan); }
+
+  @keyframes glitch-in {
+    0% { opacity: 0; transform: translateX(-6px); filter: hue-rotate(60deg); clip-path: inset(10% 0 55% 0); }
+    30% { opacity: 1; transform: translateX(4px); clip-path: inset(50% 0 10% 0); }
+    60% { transform: translateX(-2px); clip-path: inset(0 0 0 0); }
+    100% { transform: none; filter: none; }
+  }
+  @keyframes glitch-a { 0% { transform: translate(-3px, 1px); clip-path: inset(0 0 60% 0); } 50% { transform: translate(3px, -1px); clip-path: inset(40% 0 20% 0); } 100% { transform: translate(0); clip-path: inset(0); opacity: 0; } }
+  @keyframes glitch-b { 0% { transform: translate(3px, -1px); clip-path: inset(60% 0 0 0); } 50% { transform: translate(-3px, 1px); clip-path: inset(10% 0 50% 0); } 100% { transform: translate(0); clip-path: inset(0); opacity: 0; } }
+  @keyframes flicker { 0%, 94%, 100% { opacity: 1; } 95% { opacity: .55; } 96% { opacity: 1; } 97% { opacity: .7; } }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
+
+  /* Buttons */
+  .btn {
+    --edge: var(--cyan); --fill: var(--bg);
+    display: inline-block; border: none; cursor: pointer; padding: 10px 20px;
+    font: 700 13px var(--display); letter-spacing: .1em; text-transform: uppercase;
+    color: var(--cyan); text-shadow: 0 0 6px rgba(0,240,255,.6);
+  }
+  .btn-primary { --fill: #052a33; }
+  .btn-secondary { --edge: var(--purple); --fill: var(--bg); color: var(--purple-hi); text-shadow: 0 0 6px rgba(123,47,255,.7); }
+  .btn-danger { --edge: var(--magenta); color: var(--magenta); text-shadow: 0 0 6px rgba(255,42,109,.6); }
+  .glow:has(.btn:not(:disabled):hover), .glow:has(.btn:focus-visible) { filter: drop-shadow(0 0 7px rgba(0,240,255,.75)); }
+  .glow:has(.btn-secondary:not(:disabled):hover) { filter: drop-shadow(0 0 7px rgba(123,47,255,.9)); }
+  .glow:has(.btn-danger:not(:disabled):hover) { filter: drop-shadow(0 0 7px rgba(255,42,109,.8)); }
+  .btn:not(:disabled):hover { --fill: #0a3d49; }
+  .btn-secondary:not(:disabled):hover { --fill: #1c1048; }
+  .btn-danger:not(:disabled):hover { --fill: #3a0a1a; }
+  .btn:disabled { --edge: var(--line); color: #7a7fa8; text-shadow: none; cursor: not-allowed; }
+  .btn:focus-visible, .cell:focus-visible, .mode:focus-visible { outline: 2px solid var(--yellow); outline-offset: 3px; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .push { margin-left: auto; }
+
+  /* HUD bar */
+  .hud {
+    display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center; margin-bottom: 14px;
+    font: 12px var(--mono); text-transform: uppercase; letter-spacing: .06em; color: var(--text-dim);
+  }
+  .hud b { color: var(--cyan); font-weight: 600; }
+  .hud .warn { color: var(--yellow); }
+  .hud .online { color: var(--cyan); margin-left: auto; }
+  .hud .online::before { content: "● "; }
+
+  .meter { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; height: 8px; margin-bottom: 16px; }
+  .meter i { background: var(--panel-2); }
+  .meter i.on { background: var(--cyan); box-shadow: 0 0 6px rgba(0,240,255,.7); }
+
+  /* Start screen */
+  .status-lines { font: 13px/1.8 var(--mono); color: var(--text-dim); margin: 12px 0 22px; }
+  .status-lines b { color: var(--cyan); font-weight: 600; }
+  .modes { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 22px; }
+  @media (max-width: 560px) { .modes { grid-template-columns: 1fr; } }
+  .mode { width: 100%; text-align: left; cursor: pointer; border: none; color: inherit; padding: 18px; font-family: var(--body); }
+  .mode .tag { color: var(--text-dim); display: block; margin-bottom: 8px; }
+  .mode p { font-size: 13px; color: var(--text-dim); line-height: 1.5; }
+  .mode h3 { color: var(--text); }
+  .modes .glow:has(.mode:hover) { filter: drop-shadow(0 0 7px rgba(0,240,255,.6)); }
+  .modes .glow.sel { filter: drop-shadow(0 0 8px rgba(0,240,255,.8)); }
+  .modes .glow.sel .mode { --edge: var(--cyan); --fill: #07222c; }
+  .modes .glow.sel .mode .tag { color: var(--cyan); }
+
+  /* Question */
+  .qhead { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 14px; }
+  .badge { --edge: var(--purple); --fill: #1c1048; --c: 7px; padding: 3px 10px; color: var(--purple-hi); }
+  .badge.multi { --edge: var(--cyan); --fill: #052a33; color: var(--cyan); }
+  .counter { font: 600 12px var(--mono); color: var(--text-dim); }
+  .counter.warn { color: var(--yellow); }
+  .counter.ok { color: var(--cyan); }
+  .question-text { font-size: 17px; line-height: 1.65; margin-bottom: 22px; }
+
+  .options { display: flex; flex-direction: column; gap: 12px; margin-bottom: 22px; }
+  .sr { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+  .optlabel {
+    --c: 10px;
+    display: grid; grid-template-columns: 34px 1fr; gap: 4px 12px; padding: 14px 16px;
+    cursor: pointer; font-size: 15px; line-height: 1.55;
+  }
+  .optlabel.locked { cursor: default; }
+  .letter { font: 700 15px var(--mono); color: var(--cyan); }
+  .opt:not(.locked):hover { filter: drop-shadow(0 0 6px rgba(0,240,255,.65)); }
+  .opt:not(.locked):hover .optlabel { --edge: var(--cyan); --fill: var(--panel-2); }
+  .opt:has(input:focus-visible) .optlabel { outline: 2px solid var(--yellow); outline-offset: 2px; }
+  .opt.sel { filter: drop-shadow(0 0 7px rgba(123,47,255,.85)); }
+  .opt.sel .optlabel { --edge: var(--purple); --fill: #1c1048; }
+  .opt.sel .letter { color: var(--purple-hi); }
+  .opt.correct { filter: drop-shadow(0 0 7px rgba(0,240,255,.7)); }
+  .opt.correct .optlabel { --edge: var(--cyan); --fill: #062a33; }
+  .opt.incorrect { filter: drop-shadow(0 0 7px rgba(255,42,109,.7)); }
+  .opt.incorrect .optlabel { --edge: var(--magenta); --fill: #2e0a1c; }
+  .opt.incorrect .letter { color: var(--magenta); }
+  .verdict { grid-column: 2; font: 600 11px var(--mono); letter-spacing: .08em; text-transform: uppercase; }
+  .opt.correct .verdict { color: var(--cyan); }
+  .opt.incorrect .verdict { color: var(--magenta); }
+  .note { grid-column: 2; font-size: 13px; line-height: 1.6; color: var(--text-dim); border-top: 1px dashed var(--line); padding-top: 8px; margin-top: 4px; }
+
+  .result-banner { font: 700 13px var(--display); letter-spacing: .1em; text-transform: uppercase; margin-bottom: 14px; }
+  .result-banner.ok { color: var(--cyan); text-shadow: 0 0 8px rgba(0,240,255,.6); }
+  .result-banner.bad { color: var(--magenta); text-shadow: 0 0 8px rgba(255,42,109,.6); }
+  .result-banner small { font: 12px var(--mono); color: var(--text-dim); letter-spacing: .04em; margin-left: 10px; text-shadow: none; }
+  .prose { border-left: 2px solid var(--purple); background: var(--panel-2); padding: 14px 16px; font-size: 14px; line-height: 1.65; color: var(--text-dim); margin-bottom: 20px; }
+  .prose .tag { color: var(--purple-hi); display: block; margin-bottom: 6px; }
+
+  /* Question map */
+  .map { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+  .cell {
+    --c: 5px; --edge: var(--line); --fill: var(--bg); border: none; cursor: pointer; height: 30px;
+    font: 600 11px var(--mono); color: var(--text-dim);
+  }
+  .cell:hover { --edge: var(--cyan); }
+  .cell.answered { --edge: var(--purple); --fill: #1c1048; color: var(--purple-hi); }
+  .cell.right { --edge: var(--cyan); --fill: #062a33; color: var(--cyan); }
+  .cell.wrong { --edge: var(--magenta); --fill: #2e0a1c; color: var(--magenta); }
+  .cell.current { --edge: var(--yellow); color: var(--yellow); }
+  .legend { font: 11px/1.9 var(--mono); color: var(--text-dim); margin-top: 12px; }
+  .legend span::before { content: "■ "; }
+  .legend .l-ans span::before { color: var(--purple); }
+  .legend .l-ok span::before { color: var(--cyan); }
+  .legend .l-bad span::before { color: var(--magenta); }
+  .legend .l-cur span::before { color: var(--yellow); }
+
+  /* Summary + results */
+  .table { list-style: none; }
+  .table li {
+    display: grid; grid-template-columns: 48px 1fr auto; gap: 12px; align-items: center; padding: 11px 0;
+    border-bottom: 1px solid var(--line); font-size: 14px; cursor: pointer;
+  }
+  .table li:last-child { border-bottom: none; }
+  .table li:hover .qt { color: var(--cyan); }
+  .qn { font: 600 12px var(--mono); color: var(--text-dim); }
+  .ans { font: 700 13px var(--mono); color: var(--purple-hi); text-align: right; }
+  .ans.none { color: var(--yellow); }
+
+  .score-in { text-align: center; padding: 28px 20px; }
+  .score-big { font: 900 clamp(44px, 10vw, 72px) var(--display); color: var(--cyan); text-shadow: 0 0 14px rgba(0,240,255,.7); }
+  .score-sub { font: 13px var(--mono); color: var(--text-dim); margin-top: 4px; text-transform: uppercase; letter-spacing: .1em; }
+  .score-in .meter { margin: 18px auto 0; max-width: 420px; height: 10px; }
+
+  .reslist { list-style: none; }
+  .res { padding: 18px 0; border-bottom: 1px solid var(--line); }
+  .res:last-child { border-bottom: none; }
+  .res-q { font-size: 15px; line-height: 1.6; margin-bottom: 10px; }
+  .res-q .tag { color: var(--text-dim); margin-right: 8px; }
+  .res-status { font: 700 12px var(--mono); letter-spacing: .08em; text-transform: uppercase; margin-bottom: 8px; }
+  .res-status.ok { color: var(--cyan); }
+  .res-status.bad { color: var(--magenta); }
+  .res-lines { font: 13px/1.7 var(--mono); margin-bottom: 8px; }
+  .res-lines > div { display: grid; grid-template-columns: 124px 1fr; gap: 12px; }
+  .res-lines .k { color: var(--text-dim); text-transform: uppercase; }
+  .res-lines .good { color: var(--cyan); }
+  .res-lines .miss { color: var(--magenta); }
+  .res-lines .warn { color: var(--yellow); }
+  .res-notes { font-size: 13px; line-height: 1.65; color: var(--text-dim); }
+  .res-notes div { margin-top: 4px; }
+  .res-notes b { font-family: var(--mono); color: var(--cyan); margin-right: 6px; }
+  .center { text-align: center; padding: 14px 0; }
+  .resume p { font: 13px/1.6 var(--mono); color: var(--text-dim); margin-bottom: 12px; }
+</style>
+</head>
+<body>
+
+<div id="disclaimer">
+  <p>[!] UNOFFICIAL PRACTICE QUIZ. Questions may not reflect the actual CCA Professional exam. Study use only.</p>
+  <button data-action="dismiss">Dismiss</button>
+</div>
+
+<div id="app"></div>
+
+<footer class="site-foot"><button class="consent-link" data-consent="settings">Cookie settings</button></footer>
+
+<div id="consent" class="hidden" role="region" aria-label="Analytics consent">
+  <p>[?] Allow Google Analytics cookies? They help measure how the quiz is used. No ads, no personal data sold.</p>
+  <button data-consent="granted">Accept</button>
+  <button data-consent="denied">Reject</button>
+</div>
+
+<script>
+const STORAGE_KEY = 'ccap_quiz_state';
+const QUIZ_SIZE = 60;
+const QC = QuizCore;
+
+// --- Storage adapter ---
+const store = {
+  load() { try { return QC.restore(localStorage.getItem(STORAGE_KEY)); } catch (e) { return null; } },
+  save(s) { try { localStorage.setItem(STORAGE_KEY, QC.serialise(s)); } catch (e) {} },
+  clear() { try { localStorage.removeItem(STORAGE_KEY); } catch (e) {} },
+};
+
+let session = null;
+let selectedMode = 'immediate';
+let lastScreenKey = null;
+
+function setSession(s) { session = s; store.save(s); render(); }
+
+// --- Helpers ---
+function escHtml(str) {
+  return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+const pad = (n, w = 3) => String(n).padStart(w, '0');
+function sid(s) {
+  let h = 5381;
+  for (const c of s.questionIds.slice(0, 8).join(',')) h = ((h << 5) + h + c.charCodeAt(0)) >>> 0;
+  return h.toString(16).toUpperCase().padStart(6, '0').slice(0, 6);
+}
+function btn(label, action, kind = 'primary', { disabled = false, attrs = '', wrap = '' } = {}) {
+  return `<span class="glow inline ${wrap}"><button class="cut btn btn-${kind}" data-action="${action}" ${attrs} ${disabled ? 'disabled' : ''}>${label}</button></span>`;
+}
+function panel(inner, inCls = '') {
+  return `<div class="glow static mb"><div class="cut panel-in ${inCls}">${inner}</div></div>`;
+}
+function meter(done, total, segments = 30) {
+  const on = total ? Math.round((done / total) * segments) : 0;
+  return `<div class="meter" role="progressbar" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${done}">${
+    Array.from({ length: segments }, (_, i) => `<i class="${i < on ? 'on' : ''}"></i>`).join('')}</div>`;
+}
+const joinLetters = l => l.join(' + ');
+
+// --- Render ---
+function render() {
+  const app = document.getElementById('app');
+  const focusLetter = document.activeElement && document.activeElement.dataset && document.activeElement.dataset.letter;
+  const screen = session ? session.screen : 'start';
+  const key = screen + (screen === 'question' ? ':' + session.currentIndex : '');
+  app.classList.toggle('screen-enter', key !== lastScreenKey);
+  if (key !== lastScreenKey) trackScreen(screen);
+  lastScreenKey = key;
+  if (screen === 'start') app.innerHTML = renderStart();
+  else if (screen === 'question') app.innerHTML = renderQuestion();
+  else if (screen === 'summary') app.innerHTML = renderSummary();
+  else app.innerHTML = renderResults();
+  if (focusLetter) {
+    const el = app.querySelector(`[data-letter="${focusLetter}"]`);
+    if (el) el.focus({ preventScroll: true });
+  }
+}
+
+// --- Start ---
+function renderStart() {
+  const saved = store.load();
+  const multi = QUESTIONS.filter(q => q.correct.length > 1).length;
+  const resume = saved ? panel(`
+    <div class="resume">
+      <h3>Saved session detected</h3>
+      <p>&gt; SID ${sid(saved)} | MODE ${saved.mode === 'immediate' ? 'IMMEDIATE' : 'REVIEW'} | Q ${pad(saved.currentIndex + 1)}/${pad(saved.questionIds.length)} | ${Object.keys(saved.answers).length} ANSWERED</p>
+      <div class="row">${btn('Resume', 'resume')}${btn('New Quiz', 'new', 'secondary')}</div>
+    </div>`) : '';
+  const modes = saved ? '' : `
+    <div class="modes" role="radiogroup" aria-label="Quiz mode">
+      ${modeCard('immediate', 'Immediate Feedback', 'Lock each answer, see the correct set and explanation straight away.')}
+      ${modeCard('later', 'Review at End', `Answer all ${QUIZ_SIZE}, review the summary, then submit for the full breakdown.`)}
+    </div>
+    <div class="row">${btn('Start Quiz', 'start')}</div>`;
+  return `
+    <div><h1 class="glitch flicker" data-text="CCA//Professional">CCA//Professional</h1></div>
+    <div class="status-lines">
+      <div>&gt; <b>PRACTICE QUIZ</b> ${QUIZ_SIZE} random questions per run</div>
+      <div>&gt; BANK LOADED <b>${QUESTIONS.length}</b> ITEMS [ ${QUESTIONS.length - multi} SINGLE / ${multi} MULTI ]</div>
+      <div>&gt; SCORING <b>ALL-OR-NOTHING</b> on multi-answer items</div>
+      <div class="cursor">&gt; AWAITING INPUT</div>
+    </div>
+    ${resume}${modes}`;
+}
+function modeCard(id, title, text) {
+  const sel = selectedMode === id;
+  return `<div class="glow ${sel ? 'sel' : ''}"><button class="cut mode" data-action="mode" data-mode="${id}" role="radio" aria-checked="${sel}">
+    <span class="tag">${sel ? '[x] selected' : '[ ] select'}</span><h3>${title}</h3><p>${text}</p></button></div>`;
+}
+
+// --- Question ---
+function renderQuestion() {
+  const v = QC.view(session, QUESTIONS);
+  const q = v.question;
+  const immediate = session.mode === 'immediate';
+  const g = v.locked ? QC.grade(q, v.selection) : null;
+
+  const options = q.options.map((opt, i) => {
+    const letter = QC.LETTERS[i];
+    const picked = v.selection.includes(letter);
+    const isCorrect = q.correct.includes(letter);
+    let cls = 'opt';
+    let verdict = '';
+    if (v.locked) {
+      cls += ' locked';
+      if (isCorrect) { cls += ' correct'; verdict = picked ? '✓ CORRECT' : '✓ CORRECT (MISSED)'; }
+      else if (picked) { cls += ' incorrect'; verdict = '✗ INCORRECT'; }
+    } else if (picked) cls += ' sel';
+    const note = v.locked && q.optionNotes ? `<div class="note">${escHtml(q.optionNotes[letter])}</div>` : '';
+    return `
+      <div class="glow ${cls}">
+        <label class="cut optlabel ${v.locked ? 'locked' : ''}">
+          <input class="sr" type="${v.isMultiple ? 'checkbox' : 'radio'}" name="option" value="${letter}" data-letter="${letter}"
+            ${picked ? 'checked' : ''} ${v.locked ? 'disabled' : ''}>
+          <span class="letter">${letter}</span>
+          <span>${escHtml(opt)}</span>
+          ${verdict ? `<span class="verdict">${verdict}</span>` : ''}
+          ${note}
+        </label>
+      </div>`;
+  }).join('');
+
+  let feedback = '';
+  if (v.locked) {
+    feedback = `<div class="result-banner ${g.correct ? 'ok' : 'bad'}">${g.correct ? '✓ Correct' : '✗ Incorrect'}
+        <small>HITS ${g.hits} / WRONG ${g.wrong} / MISSED ${g.missed}</small></div>`;
+    if (!q.optionNotes && q.explanation) {
+      feedback += `<div class="prose"><span class="tag">// explanation</span>${escHtml(q.explanation)}</div>`;
+    }
+  }
+
+  const counterCls = v.isMultiple ? (v.chosen === v.needed ? 'ok' : v.chosen > 0 ? 'warn' : '') : '';
+  const cue = v.isMultiple
+    ? `<span class="cut badge multi tag">Select ${v.needed}</span><span class="counter ${counterCls}" aria-live="polite">SELECTED ${v.chosen}/${v.needed}</span>`
+    : `<span class="cut badge tag">Select 1</span>`;
+
+  const hudScore = immediate ? `<span>SCORE <b>${v.runningScore.correct}/${v.runningScore.locked}</b></span>` : '';
+  const remaining = v.remaining;
+
+  return `
+    <div class="hud">
+      <span>SID <b>${sid(session)}</b></span>
+      <span>MODE <b>${immediate ? 'IMMEDIATE' : 'REVIEW'}</b></span>
+      <span>Q <b>${pad(v.index + 1)}/${pad(v.total)}</b></span>
+      <span>ANS <b>${pad(v.answeredCount)}</b></span>
+      ${hudScore}
+      <span class="online">LIVE</span>
+    </div>
+    ${meter(v.index + 1, v.total)}
+    <div class="layout">
+      <div>
+        <div class="glow static"><div class="cut panel-in">
+          <div class="qhead">${cue}</div>
+          <p class="question-text">${escHtml(q.question)}</p>
+          <div class="options" role="${v.isMultiple ? 'group' : 'radiogroup'}" aria-label="Options">${options}</div>
+          ${feedback}
+          <div class="row">
+            ${btn('← Prev', 'prev', 'secondary', { disabled: v.index === 0 })}
+            ${immediate ? btn('Submit', 'submit', 'primary', { disabled: !v.canSubmit }) : ''}
+            ${btn(v.isLast ? 'Review' : 'Next →', 'next', 'primary', { disabled: !v.canNext })}
+            ${btn(remaining > 0 ? `+1 (${remaining} left)` : 'Bank empty', 'more', 'secondary', { disabled: remaining === 0, wrap: 'push' })}
+          </div>
+        </div></div>
+        <div class="row" style="margin-top:14px">${btn('Reset', 'reset', 'danger')}</div>
+      </div>
+      <aside class="glow static"><div class="cut panel-in">
+        <h3>Question map</h3>
+        ${questionMap()}
+        <div class="legend"><div class="l-cur"><span>CURRENT</span></div><div class="l-ans"><span>ANSWERED</span></div>${
+          immediate ? '<div class="l-ok"><span>CORRECT</span></div><div class="l-bad"><span>INCORRECT</span></div>' : ''}</div>
+      </div></aside>
+    </div>`;
+}
+
+function questionMap() {
+  return `<div class="map">${session.questionIds.map((id, i) => {
+    const q = QUESTIONS.find(x => x.id === id);
+    let cls = 'cut cell';
+    let label = 'unanswered';
+    if (session.answers[id]) { cls += ' answered'; label = 'answered'; }
+    if (session.locked[id]) {
+      const ok = QC.grade(q, session.answers[id]).correct;
+      cls += ok ? ' right' : ' wrong';
+      label = ok ? 'correct' : 'incorrect';
+    }
+    if (i === session.currentIndex) cls += ' current';
+    return `<button class="${cls}" data-action="go" data-index="${i}" aria-label="Question ${i + 1}, ${label}">${pad(i + 1, 2)}</button>`;
+  }).join('')}</div>`;
+}
+
+// --- Summary ---
+function renderSummary() {
+  const rows = session.questionIds.map((id, i) => {
+    const q = QUESTIONS.find(x => x.id === id);
+    const ans = session.answers[id];
+    const text = q.question.length > 90 ? q.question.slice(0, 90) + '…' : q.question;
+    return `<li data-action="go" data-index="${i}" tabindex="0" role="button">
+      <span class="qn">Q${pad(i + 1, 2)}</span><span class="qt">${escHtml(text)}</span>
+      <span class="ans ${ans ? '' : 'none'}">${ans ? joinLetters(ans) : '— NONE —'}</span></li>`;
+  }).join('');
+  const answered = Object.keys(session.answers).length;
+  const total = session.questionIds.length;
+  return `
+    <div class="hud"><span>SID <b>${sid(session)}</b></span><span>PHASE <b>REVIEW</b></span>
+      <span>ANSWERED <b class="${answered < total ? 'warn' : ''}">${answered}/${total}</b></span><span class="online">LIVE</span></div>
+    <h2>Review your answers</h2>
+    <p class="dim mono mb" style="font-size:13px">${answered < total ? `<span style="color:var(--yellow)">[!] ${total - answered} UNANSWERED.</span> ` : ''}Select a row to change its answer.</p>
+    <div class="glow static mb"><div class="cut panel-in tight"><ul class="table">${rows}</ul></div></div>
+    <div class="row">
+      ${btn('Submit All', 'finish')}
+      ${btn('Back to last', 'go', 'secondary', { attrs: `data-index="${total - 1}"` })}
+      ${btn('Reset', 'reset', 'danger')}
+    </div>`;
+}
+
+// --- Results ---
+function renderResults() {
+  const sc = QC.score(session, QUESTIONS);
+  const visible = session.questionIds.slice(0, QC.resultsVisibleCount(session));
+  const items = visible.map((id, i) => {
+    const q = QUESTIONS.find(x => x.id === id);
+    const sel = session.answers[id] || [];
+    const g = QC.grade(q, sel);
+    const fmt = letters => letters.length
+      ? letters.map(l => `${l}: ${escHtml(q.options[QC.LETTERS.indexOf(l)])}`).join('<br>') : '(not answered)';
+    const detail = q.correct.length > 1 || !g.correct
+      ? `<div><span class="k">Partial detail</span><span class="warn">HITS ${g.hits} / WRONG ${g.wrong} / MISSED ${g.missed}</span></div>` : '';
+    const notes = q.optionNotes
+      ? `<div class="res-notes">${QC.LETTERS.slice(0, q.options.length).split('').map(l =>
+          `<div><b>${l}</b>${escHtml(q.optionNotes[l])}</div>`).join('')}</div>`
+      : `<div class="res-notes">${escHtml(q.explanation)}</div>`;
+    return `<li class="res">
+      <div class="res-q"><span class="tag">Q${pad(i + 1, 2)} ${q.correct.length > 1 ? `[SELECT ${q.correct.length}]` : '[SINGLE]'}</span>${escHtml(q.question)}</div>
+      <div class="res-status ${g.correct ? 'ok' : 'bad'}">${g.correct ? '✓ Correct' : '✗ Incorrect'}</div>
+      <div class="res-lines">
+        <div><span class="k">Your selection</span><span class="${g.correct ? 'good' : 'miss'}">${fmt(sel)}</span></div>
+        ${g.correct ? '' : `<div><span class="k">Correct set</span><span class="good">${fmt(q.correct)}</span></div>`}
+        ${detail}
+      </div>${notes}</li>`;
+  }).join('');
+  const hidden = session.questionIds.length - visible.length;
+  return `
+    <div class="hud"><span>SID <b>${sid(session)}</b></span><span>PHASE <b>RESULTS</b></span><span class="online">COMPLETE</span></div>
+    <div class="glow static mb"><div class="cut score-in">
+      <div class="score-sub">Final score</div>
+      <div class="score-big glitch" data-text="${sc.score}/${sc.total}">${sc.score}/${sc.total}</div>
+      <div class="score-sub">${sc.percent}% correct</div>
+      ${meter(sc.score, sc.total, 20)}
+    </div></div>
+    <h2>Question breakdown</h2>
+    <div class="glow static mb"><div class="cut panel-in tight"><ul class="reslist">${items}</ul>
+      ${hidden > 0 ? `<div class="center">${btn(`Load more (${hidden} remaining)`, 'more-results', 'secondary')}</div>` : ''}
+    </div></div>
+    <div class="row">${btn('Start New Quiz', 'reset')}</div>`;
+}
+
+// --- Analytics (funnel) ---
+const track = (name, params) => Analytics.track(name, params);
+function progress(s) {
+  return { mode: s.mode, question_number: s.currentIndex + 1, total: s.questionIds.length, answered: Object.keys(s.answers).length };
+}
+function trackScreen(screen) {
+  if (screen === 'question') track('question_view', progress(session));
+  else if (screen === 'summary') track('summary_view', progress(session));
+}
+function trackAbandon(s, via) {
+  if (s.screen !== 'results') track('quiz_abandon', { ...progress(s), screen: s.screen, via, duration_sec: Analytics.timer.seconds() });
+  Analytics.timer.clear();
+}
+
+// --- Actions ---
+const actions = {
+  dismiss() { sessionStorage.setItem('disclaimer_dismissed', '1'); document.getElementById('disclaimer').classList.add('hidden'); },
+  mode(el) { selectedMode = el.dataset.mode; render(); },
+  start() {
+    Analytics.timer.start();
+    track('quiz_start', { mode: selectedMode, total: QUIZ_SIZE });
+    setSession(QC.createSession({ bank: QUESTIONS, mode: selectedMode, size: QUIZ_SIZE }));
+  },
+  resume() { session = store.load(); track('quiz_resume', { ...progress(session), screen: session.screen }); render(); },
+  new() { const saved = store.load(); if (saved) trackAbandon(saved, 'new'); store.clear(); session = null; render(); },
+  submit() { setSession(QC.submit(session)); },
+  next() { setSession(QC.next(session)); },
+  prev() { setSession(QC.prev(session)); },
+  go(el) { setSession(QC.go(session, Number(el.dataset.index))); },
+  more() { setSession(QC.loadMore(session, QUESTIONS)); },
+  finish() {
+    const done = QC.finish(session);
+    const sc = QC.score(done, QUESTIONS);
+    track('quiz_complete', { mode: done.mode, score: sc.score, total: sc.total, percent: sc.percent,
+      answered: Object.keys(done.answers).length, duration_sec: Analytics.timer.seconds() });
+    Analytics.timer.clear();
+    setSession(done);
+  },
+  'more-results'() { setSession(QC.showMoreResults(session)); },
+  reset() {
+    if (confirm('Reset quiz? All progress will be lost.')) {
+      if (session.screen === 'results') track('quiz_restart', { mode: session.mode });
+      trackAbandon(session, 'reset');
+      store.clear(); session = null; selectedMode = 'immediate'; render();
+    }
+  },
+};
+
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-action]');
+  if (el && !el.disabled && actions[el.dataset.action]) actions[el.dataset.action](el);
+});
+document.addEventListener('keydown', e => {
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('li[data-action]')) { e.preventDefault(); e.target.click(); }
+});
+document.addEventListener('change', e => {
+  if (e.target.matches('input[data-letter]')) setSession(QC.select(session, QUESTIONS, e.target.dataset.letter));
+});
+
+// --- Boot ---
+if (sessionStorage.getItem('disclaimer_dismissed')) document.getElementById('disclaimer').classList.add('hidden');
+render();
+</script>
+</body>
+</html>
